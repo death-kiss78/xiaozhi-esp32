@@ -1,0 +1,9 @@
+{
+    "type": "maria-ai",
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "maria-ai"
+        }
+    ]
+}
