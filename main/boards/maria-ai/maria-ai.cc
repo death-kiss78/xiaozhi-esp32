@@ -19,10 +19,12 @@
 #include <freertos/task.h>
 #include <esp_timer.h>
 
-#include "led/single_led.h"
+#include "led_rainbow.h"
 #include "system_reset.h"
 #include "esp_lcd_ili9341.h"
 
+#include "assets/lang_config.h"
+#include "lamp_controller.h"
 #define TAG "MariaAi"
 
 class TouchDriver {
@@ -69,7 +71,7 @@ private:
     AdcBatteryMonitor* adc_battery_monitor_;
 
     void InitializeBatteryMonitor() {
-        adc_battery_monitor_ = new AdcBatteryMonitor(ADC_UNIT_1, ADC_CHANNEL_8, 200000, 200000, GPIO_NUM_NC);
+        adc_battery_monitor_ = new AdcBatteryMonitor(ADC_UNIT_1, ADC_CHANNEL_8, 200000, 200000, BATTERY_PIN);
     }
 
     static void TouchTask(void *arg) {
@@ -79,43 +81,78 @@ private:
         uint32_t last_tap = 0;
         uint32_t down_start = 0;
         bool down = false;
+        uint16_t last_x = 0;
+        bool is_sliding = false;
+        int slide_mode = 0;
 
         while (true) {
             bool t;
             uint16_t x, y;
-            self->touch_.Read(t, x, y);
+            if (self->touch_.Read(t, x, y)) {
+                uint32_t now = esp_timer_get_time() / 1000;
 
-            uint32_t now = esp_timer_get_time() / 1000;
+                if (t) {
+                    if (!down) {
+                        down = true;
+                        down_start = now;
+                        last_x = x;
+                        is_sliding = false;
 
-            if (t) {
-                if (!down) {
-                    down = true;
-                    down_start = now;
-                }
-            }
+                        if (y < 60) slide_mode = 1;
+                        else if (y > 180) slide_mode = 2;
+                        else slide_mode = 0;
 
-            if (!t && down) {
-                down = false;
-
-                uint32_t press = now - down_start;
-
-                // long tap
-                if (press > 3000) {
-                    self->EnterWifiConfigMode();
-                } else {
-                    // double tap
-                    if (now - last_tap < 250) {
-                        app.StartListening();
-                        last_tap = 0;
                     } else {
-                        // single tap
-                        app.ToggleChatState();
-                        last_tap = now;
+                        int dx = (int)x - (int)last_x;
+                        if (std::abs(dx) > 10) {
+                            if (slide_mode == 1) {
+                                is_sliding = true;
+                                int b = self->GetBacklight()->brightness();
+                                b += dx / 5;
+                                if (b < 1) b = 1;
+                                if (b > 100) b = 100;
+                                self->GetBacklight()->SetBrightness(b);
+
+                                char msg[32];
+                                snprintf(msg, sizeof(msg), "Luminozitate: %d%%", b);
+                                self->GetDisplay()->ShowNotification(msg);
+
+                            } else if (slide_mode == 2) {
+                                is_sliding = true;
+                                auto codec = self->GetAudioCodec();
+                                int v = codec->output_volume();
+                                v += dx / 5;
+                                if (v < 0) v = 0;
+                                if (v > 100) v = 100;
+                                codec->SetOutputVolume(v);
+
+                                char msg[32];
+                                snprintf(msg, sizeof(msg), "Volum: %d%%", v);
+                                self->GetDisplay()->ShowNotification(msg);
+                            }
+                            last_x = x;
+                        }
+                    }
+                }
+
+                if (!t && down) {
+                    down = false;
+                    if (!is_sliding) {
+                        uint32_t press = now - down_start;
+                        if (press > 3000) {
+                            self->EnterWifiConfigMode();
+                        } else if (now - last_tap < 250) {
+                            app.StartListening();
+                            last_tap = 0;
+                        } else {
+                            app.ToggleChatState();
+                            last_tap = now;
+                        }
                     }
                 }
             }
 
-            vTaskDelay(pdMS_TO_TICKS(50));
+            vTaskDelay(pdMS_TO_TICKS(20));
         }
     }
 
@@ -164,7 +201,7 @@ private:
     void InitializeLcdDisplay() {
         esp_lcd_panel_io_handle_t panel_io = nullptr;
         esp_lcd_panel_handle_t panel = nullptr;
-        // 液晶屏控制IO初始化
+
         ESP_LOGD(TAG, "Install panel IO");
         esp_lcd_panel_io_spi_config_t io_config = {};
         io_config.cs_gpio_num = DISPLAY_CS_PIN;
@@ -176,7 +213,6 @@ private:
         io_config.lcd_param_bits = 8;
         ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi(LCD_SPI_HOST, &io_config, &panel_io));
 
-        // 初始化液晶屏驱动芯片
         ESP_LOGD(TAG, "Install LCD driver");
         esp_lcd_panel_dev_config_t panel_config = {};
         panel_config.reset_gpio_num = DISPLAY_RST_PIN;
@@ -197,10 +233,12 @@ private:
     }
 
     void InitializeTools() {
+        static LampController lamp(LAMP_GPIO);
     }
 
 public:
-    MariaAi(): boot_button_(BOOT_BUTTON_GPIO)
+    MariaAi()
+        : boot_button_(BOOT_BUTTON_GPIO)
     {
         InitializeI2c();
         InitializeBatteryMonitor();
@@ -212,8 +250,8 @@ public:
         GetBacklight()->SetBrightness(100);
     }
 
-    virtual Led *GetLed() override {
-        static SingleLed led(BUILTIN_LED_GPIO);
+    virtual Led* GetLed() override {
+        static SingleLedRainbow led(BUILTIN_LED_GPIO);
         return &led;
     }
 
