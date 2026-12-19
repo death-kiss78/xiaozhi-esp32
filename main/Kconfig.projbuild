@@ -394,6 +394,9 @@ choice BOARD_TYPE
     config BOARD_TYPE_MAGICLICK_C3_V2
         bool "Magiclick C3 V2 (神奇按钮)"
         depends on IDF_TARGET_ESP32C3
+    config BOARD_TYPE_MARIA_AI
+        bool "Maria AI"
+        depends on IDF_TARGET_ESP32S3
     config BOARD_TYPE_MAZA_AI_ESP32_S3
         bool "Maza AI ESP32-S3"
         depends on IDF_TARGET_ESP32S3
@@ -681,9 +684,6 @@ choice BOARD_TYPE
         depends on IDF_TARGET_ESP32S3
     config BOARD_TYPE_ZHENGCHEN_CAM
         bool "Zhengchen AI Camera Wi-Fi (征辰科技)"
-        depends on IDF_TARGET_ESP32S3
-    config BOARD_TYPE_MARIA_AI
-        bool "Maria AI"
         depends on IDF_TARGET_ESP32S3
 endchoice
 
