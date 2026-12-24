@@ -58,6 +58,7 @@ list(APPEND SOURCES
     "boards/common/axp2101.cc"
     "boards/common/backlight.cc"
     "boards/common/button.cc"
+    "boards/common/deep_sleep_power.cc"
     "boards/common/i2c_device.cc"
     "boards/common/knob.cc"
     "boards/common/power_save_timer.cc"
@@ -522,6 +523,16 @@ elseif(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_RLCD_4_2)
     set(BOARD_DIR "waveshare/esp32-s3-rlcd-4.2")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_30_4)
     set(BUILTIN_ICON_FONT font_material_symbols_30_4)
+elseif(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_RLCD_4_2B)
+    set(BOARD_DIR "waveshare/esp32-s3-touch-rlcd-4.2b")
+    set(BUILTIN_TEXT_FONT font_noto_sans_basic_30_4)
+    set(BUILTIN_ICON_FONT font_material_symbols_30_4)
+    # Both RLCD models use the same ST7305 display implementation.
+    list(APPEND SOURCES "boards/waveshare/esp32-s3-rlcd-4.2/custom_lcd_display.cc")
+elseif(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_RLCD_4_2C)
+    set(BOARD_DIR "waveshare/esp32-s3-touch-rlcd-4.2c")
+    set(BUILTIN_TEXT_FONT font_noto_sans_basic_30_4)
+    set(BUILTIN_ICON_FONT font_material_symbols_30_4)
 elseif(CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_3_49)
     set(BOARD_DIR "waveshare/esp32-s3-touch-lcd-3.49")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_30_4)
@@ -958,7 +969,12 @@ elseif(CONFIG_BOARD_TYPE_AI_VOX3)
     set(BUILTIN_ICON_FONT font_material_symbols_20_4)
     set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_64)
 elseif(CONFIG_BOARD_TYPE_WK_ESP32S3_DEV)
-    set(BOARD_DIR "wk-esp32s3-dev")
+    set(BOARD_DIR "wksmart/wk-esp32s3-dev")
+    set(BUILTIN_TEXT_FONT font_noto_sans_basic_20_4)
+    set(BUILTIN_ICON_FONT font_material_symbols_20_4)
+    set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_64)
+elseif(CONFIG_BOARD_TYPE_WK_QUADRUPED_ROBOT)
+    set(BOARD_DIR "wksmart/wk-quadruped-robot")
     set(BUILTIN_TEXT_FONT font_noto_sans_basic_20_4)
     set(BUILTIN_ICON_FONT font_material_symbols_20_4)
     set(DEFAULT_EMOJI_COLLECTION noto-color-emoji_64)
